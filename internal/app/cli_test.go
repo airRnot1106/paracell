@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -159,6 +160,57 @@ func TestReadyコマンドを解析できる(t *testing.T) {
 	}
 }
 
+func TestCompletionコマンドを解析できる(t *testing.T) {
+	cmd, err := ParseCommand([]string{"completion", "zsh"})
+
+	if err != nil {
+		t.Fatalf("completion解析でエラーが返った: %v", err)
+	}
+	if cmd.Kind != CommandCompletion {
+		t.Fatalf("command kind = %q, want %q", cmd.Kind, CommandCompletion)
+	}
+	if cmd.Shell != "zsh" {
+		t.Fatalf("shell = %q, want %q", cmd.Shell, "zsh")
+	}
+}
+
+func TestCompletionコマンドはshell未指定だとエラーにする(t *testing.T) {
+	_, err := ParseCommand([]string{"completion"})
+
+	if err == nil {
+		t.Fatal("shell未指定なのにエラーが返らなかった")
+	}
+	if err.Error() != "usage: paracell completion <bash|zsh|fish>" {
+		t.Fatalf("error = %q, want %q", err.Error(), "usage: paracell completion <bash|zsh|fish>")
+	}
+}
+
+func TestCompletionコマンドは未対応shellをエラーにする(t *testing.T) {
+	_, err := ParseCommand([]string{"completion", "powershell"})
+
+	if err == nil {
+		t.Fatal("未対応shellなのにエラーが返らなかった")
+	}
+	if err.Error() != "usage: paracell completion <bash|zsh|fish>" {
+		t.Fatalf("error = %q, want %q", err.Error(), "usage: paracell completion <bash|zsh|fish>")
+	}
+}
+
+func TestRunはCompletionでスクリプトを出力する(t *testing.T) {
+	dir := t.TempDir()
+
+	output, err := captureStdout(func() error {
+		return Run(context.Background(), []string{"completion", "bash"}, dir)
+	})
+
+	if err != nil {
+		t.Fatalf("Runでエラーが返った: %v", err)
+	}
+	if !strings.Contains(output, "complete -F _paracell paracell") {
+		t.Fatalf("bash補完スクリプトが出力されていない: %q", output)
+	}
+}
+
 func TestRunはHelpでUsageを出力する(t *testing.T) {
 	dir := t.TempDir()
 
@@ -169,8 +221,7 @@ func TestRunはHelpでUsageを出力する(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Runでエラーが返った: %v", err)
 	}
-	want := "usage: paracell [init|fork|ls|view|clean|version|help]\n"
-	want = "usage: paracell [init|fork|ls|view|clean|pending|ready|version|help]\n"
+	want := "usage: paracell [init|fork|ls|view|clean|pending|ready|version|completion|help]\n"
 	if output != want {
 		t.Fatalf("output = %q, want %q", output, want)
 	}

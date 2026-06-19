@@ -103,6 +103,7 @@ paracell pending
 paracell ready
 paracell version
 paracell --version
+paracell completion <bash|zsh|fish>
 ```
 
 - `fork`: issue 用の cell を作る
@@ -110,6 +111,7 @@ paracell --version
 - `ls`: cell 一覧を出す
 - `clean`: cell の worktree / container / session を片付ける
 - `pending` / `ready`: `PARACELL_CELL` の status を変える
+- `completion`: shell の補完スクリプトを出す
 
 ## 設定メモ
 

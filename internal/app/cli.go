@@ -83,12 +83,13 @@ const (
 	CommandList    CommandKind = "ls"
 	CommandPending CommandKind = "pending"
 	CommandReady   CommandKind = "ready"
-	CommandView    CommandKind = "view"
-	CommandVersion CommandKind = "version"
-	CommandHelp    CommandKind = "help"
+	CommandView       CommandKind = "view"
+	CommandVersion    CommandKind = "version"
+	CommandCompletion CommandKind = "completion"
+	CommandHelp       CommandKind = "help"
 )
 
-const usage = "usage: paracell [init|fork|ls|view|clean|pending|ready|version|help]\n"
+const usage = "usage: paracell [init|fork|ls|view|clean|pending|ready|version|completion|help]\n"
 
 var (
 	Version   = "dev"
@@ -102,6 +103,7 @@ type Command struct {
 	Template string
 	Cell     string
 	Force    bool
+	Shell    string
 }
 
 func ParseCommand(args []string) (Command, error) {
@@ -159,6 +161,16 @@ func ParseCommand(args []string) (Command, error) {
 			return Command{}, errors.New("usage: paracell clean <cell> [--force]")
 		}
 		return Command{Kind: CommandClean, Cell: args[1], Force: len(args) == 3}, nil
+	case "completion":
+		if len(args) != 2 {
+			return Command{}, errors.New("usage: paracell completion <bash|zsh|fish>")
+		}
+		switch args[1] {
+		case "bash", "zsh", "fish":
+			return Command{Kind: CommandCompletion, Shell: args[1]}, nil
+		default:
+			return Command{}, errors.New("usage: paracell completion <bash|zsh|fish>")
+		}
 	default:
 		return Command{}, fmt.Errorf("unsupported command %q", args[0])
 	}
@@ -181,6 +193,13 @@ func Run(ctx context.Context, args []string, workdir string) error {
 		return err
 	case CommandHelp:
 		_, err := os.Stdout.WriteString(usage)
+		return err
+	case CommandCompletion:
+		script, err := completionScript(cmd.Shell)
+		if err != nil {
+			return err
+		}
+		_, err = os.Stdout.WriteString(script)
 		return err
 	case CommandInit:
 		uc := usecase.InitProjectUseCase{Config: configAdapter}
